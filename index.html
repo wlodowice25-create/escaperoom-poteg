@@ -36,7 +36,7 @@ input[type=text]{font:inherit;width:100%;padding:12px;border-radius:12px;border:
 
 <section id="start" class="card">
 <h1>🔐 Escape room: Potęgi</h1>
-<p class="mu">Klasa 7 · powtórzenie · uciekajcie z pokoju, rozwiązując 10 zagadek!</p>
+<p class="mu">Klasa 7 · powtórzenie · uciekajcie z pokoju, rozwiązując 12 zagadek!</p>
 <div class="card" style="background:var(--bg)">
 <b>Dla nauczyciela:</b> wyświetl tę stronę na projektorze. Uczniowie skanują kod tabletem i grają w grupach.
 <input id="addr" type="text" placeholder="Wklej tu adres tej strony (https://...)">
@@ -46,7 +46,7 @@ input[type=text]{font:inherit;width:100%;padding:12px;border-radius:12px;border:
 <h2>Zaczynamy</h2>
 <label>Nazwa drużyny:<input id="team" type="text" maxlength="24" placeholder="np. Potęgowi Mistrzowie"></label>
 <button class="p" id="go" style="width:100%">Wchodzę do pokoju ▶</button>
-<p class="mu">Zasady: każda dobra odpowiedź otwiera kolejne drzwi i daje literę hasła. Złe odpowiedzi wydłużają wasz wynik (kara +15 s). Wszystkie 10 liter = hasło do mini gry.</p>
+<p class="mu">Zasady: każda dobra odpowiedź otwiera kolejne drzwi i daje literę hasła. Złe odpowiedzi wydłużają wasz wynik (kara +15 s). Wszystkie 12 liter = hasło do mini gry.</p>
 </section>
 
 <section id="game" class="hide">
@@ -66,7 +66,7 @@ input[type=text]{font:inherit;width:100%;padding:12px;border-radius:12px;border:
 
 <section id="pass" class="card hide">
 <h2>🚪 Ostatnie drzwi!</h2>
-<p>Z zebranych liter ułóżcie hasło (wskazówka: to nazwa przedmiotu, który właśnie powtarzacie).</p>
+<p>Z zebranych liter ułóżcie hasło (wskazówka: przymiotnik od nazwy przedmiotu, który powtarzacie – jakie są te zagadki?).</p>
 <div class="letters" id="lt2"></div>
 <input id="pw" type="text" placeholder="Wpiszcie hasło" autocapitalize="characters">
 <button class="p" id="pwb" style="width:100%">Otwórz</button>
@@ -86,18 +86,20 @@ input[type=text]{font:inherit;width:100%;padding:12px;border-radius:12px;border:
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
-const WORD="MATEMATYKA";
+const WORD="MATEMATYCZNY";
 const T=[
 ["Biblioteka","Księga zaklęć otwiera się tylko, gdy pomnożysz potęgi.","a^5 · a^3 =","a^8","a^15","a^2","2a^8"],
 ["Laboratorium","Probówki o tej samej podstawie czekają na podzielenie.","7^9 : 7^4 =","7^5","7^13","1^5","7^36"],
 ["Strych","Potęga potęgi: wykładniki się mnożą!","(3^2)^4 =","3^8","3^6","3^16","3^9"],
-["Piwnica","Dwa działania w jednym zamku.","(x^3)^5 · x^2 =","x^17","x^30","x^15","x^13"],
 ["Kuchnia","Różne podstawy, ten sam wykładnik. Połącz je!","2^3 · 5^3 =","10^3","7^3","10^6","7^6"],
 ["Gabinet","Ten sam wykładnik w ilorazie.","12^4 : 3^4 =","4^4","9^4","4^1","36^4"],
 ["Sala wzorów","Który wzór jest FAŁSZYWY? (a ≠ 0)","Wskaż błąd:","(a^m)^n = a^{m+n}","a^m · a^n = a^{m+n}","a^m : a^n = a^{m−n}","(a·b)^n = a^n · b^n"],
+["Piwnica","Dwa działania w jednym zamku.","(x^3)^5 · x^2 =","x^17","x^30","x^15","x^13"],
 ["Skarbiec","Oblicz wartość liczbową.","(2^3)^2 · 2^4 : 2^5 =","32","16","64","128"],
 ["Wieża","Potęgi potęg z literą.","(a^2)^3 · (a^4)^2 : a^5 =","a^9","a^13","a^19","a^11"],
-["Ostatni korytarz","Potęga potęgi w potędze!","[(2^2)^3]^2 : 2^8 =","2^4","2^2","2^14","2^8"]];
+["Tajne przejście","Potęga potęgi w potędze!","[(2^2)^3]^2 : 2^8 =","2^4","2^2","2^14","2^8"],
+["Serce domu","Trzy działania naraz: najpierw nawias, potem potęga potęgi, na końcu iloraz.","(2^4 · 5^4)^2 : 10^6 =","100","10^4","10^14","1000"],
+["Komnata mistrza","Najtrudniejsza zagadka! Zacznij od wnętrza nawiasów.","[(x^2)^3 · x^4]^2 : (x^5)^3 =","x^5","x^3","x^7","x^35"]];
 const $=i=>document.getElementById(i);
 const F=s=>s.replace(/\^\{([^}]+)\}|\^([\w−-]+)/g,(m,a,b)=>"<sup>"+(a||b)+"</sup>");
 const sh=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -107,20 +109,20 @@ function fmt(s){s=Math.floor(s);return Math.floor(s/60)+":"+String(s%60).padStar
 function el(){return (Date.now()-t0)/1000+pen}
 function show(id){["start","game","pass","mini"].forEach(x=>$(x).classList.toggle("hide",x!==id))}
 function load(){
- const t=T[i];$("room").textContent=`Pokój ${i+1}/10: ${t[0]}`;$("story").textContent=t[1];
+ const t=T[i];$("room").textContent=`Pokój ${i+1}/${T.length}: ${t[0]}`;$("story").textContent=t[1];
  $("q").innerHTML=F(t[2]+" ?").replace(" ?","");$("msg").textContent="";
- $("pb").style.width=i*10+"%";mkLetters("lt",i);
+ $("pb").style.width=i*100/T.length+"%";mkLetters("lt",i);
  $("opts").innerHTML="";
  sh(t.slice(3).map((o,k)=>[o,k===0])).forEach(([o,c])=>{
   const b=document.createElement("button");b.innerHTML=F(o);
   b.onclick=()=>{
    if(c){b.classList.add("ok");[...$("opts").children].forEach(x=>x.disabled=true);
-    $("msg").style.color="var(--ok)";$("msg").textContent=`✅ Dobrze! Dostajecie literę: ${WORD[i]}`;mkLetters("lt",i+1);$("pb").style.width=(i+1)*10+"%";
-    setTimeout(()=>{i++;i<10?load():endGame()},1400)}
+    $("msg").style.color="var(--ok)";$("msg").textContent=`✅ Dobrze! Dostajecie literę: ${WORD[i]}`;mkLetters("lt",i+1);$("pb").style.width=(i+1)*100/T.length+"%";
+    setTimeout(()=>{i++;i<T.length?load():endGame()},1400)}
    else{b.classList.add("no");b.disabled=true;pen+=15;$("msg").style.color="var(--bad)";$("msg").textContent="❌ Spróbujcie jeszcze raz (+15 s)"}
   };$("opts").appendChild(b)});
 }
-function endGame(){clearInterval(tick);window.fin=el();show("pass");mkLetters("lt2",10)}
+function endGame(){clearInterval(tick);window.fin=el();show("pass");mkLetters("lt2",WORD.length)}
 $("go").onclick=()=>{team=$("team").value.trim()||"Drużyna bez nazwy";$("tm").textContent="👥 "+team;i=0;pen=0;t0=Date.now();show("game");load();tick=setInterval(()=>$("clock").textContent=fmt(el()),500)};
 $("pwb").onclick=()=>{
  if($("pw").value.trim().toUpperCase()===WORD){show("mini");$("res").innerHTML=`<b>${team}</b> – wasz czas: <b>${fmt(window.fin)}</b> (z karami). Pokażcie wynik nauczycielowi!`}
