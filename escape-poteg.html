@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="pl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Escape room: Potęgi</title>
+<style>
+:root{--bg:#f4f1ea;--card:#fff;--tx:#1d2433;--mu:#5d667a;--ac:#2f6fed;--ok:#1f9d55;--bad:#d64545;--bd:#d9d4c7;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161a24;--card:#20263a;--tx:#eef0f7;--mu:#a0a8c0;--ac:#6b9bff;--ok:#43c57a;--bad:#ff7070;--bd:#33405e}}
+:root[data-theme="dark"]{--bg:#161a24;--card:#20263a;--tx:#eef0f7;--mu:#a0a8c0;--ac:#6b9bff;--ok:#43c57a;--bad:#ff7070;--bd:#33405e}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:18px/1.45 system-ui,Segoe UI,Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:20px;margin-bottom:14px}
+h1{margin:0 0 6px;font-size:28px}h2{margin:0 0 10px;font-size:22px}
+.mu{color:var(--mu);font-size:16px}
+button{font:inherit;cursor:pointer;border-radius:12px;border:2px solid var(--bd);background:var(--card);color:var(--tx);padding:14px 16px;min-height:52px}
+button.p{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:600}
+input[type=text]{font:inherit;width:100%;padding:12px;border-radius:12px;border:2px solid var(--bd);background:var(--bg);color:var(--tx);margin:8px 0}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.opts button{font-size:22px}
+.opts button.ok{border-color:var(--ok);background:var(--ok);color:#fff}
+.opts button.no{border-color:var(--bad);animation:sh .3s}
+@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+.bar{height:10px;background:var(--bd);border-radius:6px;overflow:hidden;margin:10px 0}
+.bar i{display:block;height:100%;background:var(--ac);width:0;transition:width .4s}
+.letters{display:flex;gap:6px;flex-wrap:wrap}
+.letters span{width:38px;height:46px;border:2px solid var(--bd);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:22px}
+.letters span.on{border-color:var(--ok);color:var(--ok)}
+.q{font-size:26px;margin:8px 0;text-align:center;padding:12px}
+.msg{min-height:26px;margin-top:10px;font-weight:600}
+.hide{display:none}
+#qr{display:flex;justify-content:center;padding:12px;background:#fff;border-radius:12px;width:max-content;margin:12px auto}
+.big{font-size:44px;text-align:center;font-weight:800}
+</style></head><body><main>
+
+<section id="start" class="card">
+<h1>🔐 Escape room: Potęgi</h1>
+<p class="mu">Klasa 7 · powtórzenie · uciekajcie z pokoju, rozwiązując 10 zagadek!</p>
+<div class="card" style="background:var(--bg)">
+<b>Dla nauczyciela:</b> wyświetl tę stronę na projektorze. Uczniowie skanują kod tabletem i grają w grupach.
+<input id="addr" type="text" placeholder="Wklej tu adres tej strony (https://...)">
+<div id="qr"></div>
+<div class="mu" style="text-align:center">Kod QR prowadzi pod adres:<br><b id="url" style="word-break:break-all"></b></div>
+</div>
+<h2>Zaczynamy</h2>
+<label>Nazwa drużyny:<input id="team" type="text" maxlength="24" placeholder="np. Potęgowi Mistrzowie"></label>
+<button class="p" id="go" style="width:100%">Wchodzę do pokoju ▶</button>
+<p class="mu">Zasady: każda dobra odpowiedź otwiera kolejne drzwi i daje literę hasła. Złe odpowiedzi wydłużają wasz wynik (kara +15 s). Wszystkie 10 liter = hasło do mini gry.</p>
+</section>
+
+<section id="game" class="hide">
+<div class="card">
+<div class="top"><b id="tm"></b><span id="clock">0:00</span></div>
+<div class="bar"><i id="pb"></i></div>
+<div class="letters" id="lt"></div>
+</div>
+<div class="card">
+<h2 id="room"></h2>
+<p class="mu" id="story"></p>
+<div class="q" id="q"></div>
+<div class="opts" id="opts"></div>
+<div class="msg" id="msg"></div>
+</div>
+</section>
+
+<section id="pass" class="card hide">
+<h2>🚪 Ostatnie drzwi!</h2>
+<p>Z zebranych liter ułóżcie hasło (wskazówka: to nazwa przedmiotu, który właśnie powtarzacie).</p>
+<div class="letters" id="lt2"></div>
+<input id="pw" type="text" placeholder="Wpiszcie hasło" autocapitalize="characters">
+<button class="p" id="pwb" style="width:100%">Otwórz</button>
+<div class="msg" id="pmsg"></div>
+</section>
+
+<section id="mini" class="card hide">
+<h2>🎉 Uciekliście! Mini gra: Szybkie potęgi</h2>
+<p class="mu" id="res"></p>
+<div id="mg" class="hide">
+<div class="top"><b>Wynik: <span id="sc">0</span></b><b>⏱ <span id="mt">30</span> s</b></div>
+<div class="q" id="mq"></div><div class="opts" id="mo"></div>
+</div>
+<button class="p" id="mgo" style="width:100%">Start (30 s) ▶</button>
+<div class="big hide" id="fin"></div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+const WORD="MATEMATYKA";
+const T=[
+["Biblioteka","Księga zaklęć otwiera się tylko, gdy pomnożysz potęgi.","a^5 · a^3 =","a^8","a^15","a^2","2a^8"],
+["Laboratorium","Probówki o tej samej podstawie czekają na podzielenie.","7^9 : 7^4 =","7^5","7^13","1^5","7^36"],
+["Strych","Potęga potęgi: wykładniki się mnożą!","(3^2)^4 =","3^8","3^6","3^16","3^9"],
+["Piwnica","Dwa działania w jednym zamku.","(x^3)^5 · x^2 =","x^17","x^30","x^15","x^13"],
+["Kuchnia","Różne podstawy, ten sam wykładnik. Połącz je!","2^3 · 5^3 =","10^3","7^3","10^6","7^6"],
+["Gabinet","Ten sam wykładnik w ilorazie.","12^4 : 3^4 =","4^4","9^4","4^1","36^4"],
+["Sala wzorów","Który wzór jest FAŁSZYWY? (a ≠ 0)","Wskaż błąd:","(a^m)^n = a^{m+n}","a^m · a^n = a^{m+n}","a^m : a^n = a^{m−n}","(a·b)^n = a^n · b^n"],
+["Skarbiec","Oblicz wartość liczbową.","(2^3)^2 · 2^4 : 2^5 =","32","16","64","128"],
+["Wieża","Potęgi potęg z literą.","(a^2)^3 · (a^4)^2 : a^5 =","a^9","a^13","a^19","a^11"],
+["Ostatni korytarz","Potęga potęgi w potędze!","[(2^2)^3]^2 : 2^8 =","2^4","2^2","2^14","2^8"]];
+const $=i=>document.getElementById(i);
+const F=s=>s.replace(/\^\{([^}]+)\}|\^([\w−-]+)/g,(m,a,b)=>"<sup>"+(a||b)+"</sup>");
+const sh=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+let i=0,pen=0,t0=0,tick,team="";
+function mkLetters(id,n){$(id).innerHTML=[...WORD].map((c,k)=>`<span class="${k<n?'on':''}">${k<n?c:'?'}</span>`).join("")}
+function fmt(s){s=Math.floor(s);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
+function el(){return (Date.now()-t0)/1000+pen}
+function show(id){["start","game","pass","mini"].forEach(x=>$(x).classList.toggle("hide",x!==id))}
+function load(){
+ const t=T[i];$("room").textContent=`Pokój ${i+1}/10: ${t[0]}`;$("story").textContent=t[1];
+ $("q").innerHTML=F(t[2]+" ?").replace(" ?","");$("msg").textContent="";
+ $("pb").style.width=i*10+"%";mkLetters("lt",i);
+ $("opts").innerHTML="";
+ sh(t.slice(3).map((o,k)=>[o,k===0])).forEach(([o,c])=>{
+  const b=document.createElement("button");b.innerHTML=F(o);
+  b.onclick=()=>{
+   if(c){b.classList.add("ok");[...$("opts").children].forEach(x=>x.disabled=true);
+    $("msg").style.color="var(--ok)";$("msg").textContent=`✅ Dobrze! Dostajecie literę: ${WORD[i]}`;mkLetters("lt",i+1);$("pb").style.width=(i+1)*10+"%";
+    setTimeout(()=>{i++;i<10?load():endGame()},1400)}
+   else{b.classList.add("no");b.disabled=true;pen+=15;$("msg").style.color="var(--bad)";$("msg").textContent="❌ Spróbujcie jeszcze raz (+15 s)"}
+  };$("opts").appendChild(b)});
+}
+function endGame(){clearInterval(tick);window.fin=el();show("pass");mkLetters("lt2",10)}
+$("go").onclick=()=>{team=$("team").value.trim()||"Drużyna bez nazwy";$("tm").textContent="👥 "+team;i=0;pen=0;t0=Date.now();show("game");load();tick=setInterval(()=>$("clock").textContent=fmt(el()),500)};
+$("pwb").onclick=()=>{
+ if($("pw").value.trim().toUpperCase()===WORD){show("mini");$("res").innerHTML=`<b>${team}</b> – wasz czas: <b>${fmt(window.fin)}</b> (z karami). Pokażcie wynik nauczycielowi!`}
+ else{$("pmsg").style.color="var(--bad)";$("pmsg").textContent="Złe hasło. Sprawdźcie zebrane litery."}};
+function drawQR(u){$("qr").innerHTML="";$("url").textContent=u;
+ if(!/^https?:\/\//i.test(u)){$("qr").style.display="none";return}
+ $("qr").style.display="flex";
+ if(typeof QRCode==="undefined"){$("qr").textContent="Brak biblioteki QR (sprawdź internet)";return}
+ try{new QRCode($("qr"),{text:u,width:220,height:220})}catch(e){}}
+const u0=location.href.split("#")[0];
+if(/^https?:\/\//i.test(u0))$("addr").value=u0;
+drawQR($("addr").value.trim());
+$("addr").oninput=()=>drawQR($("addr").value.trim());
+/* mini gra */
+let sc=0,mt=30,mtick,ans;
+const r=(a,b)=>a+(Math.random()*(b-a+1)|0);
+function mq(){
+ const x=["a","x","b","m"][r(0,3)];let q,A;
+ const k=r(0,3);
+ if(k==0){const m=r(2,9),n=r(2,9);q=`${x}^${m} · ${x}^${n} = ${x}^?`;A=m+n}
+ else if(k==1){const n=r(2,6),m=n+r(2,6);q=`${x}^${m} : ${x}^${n} = ${x}^?`;A=m-n}
+ else if(k==2){const m=r(2,6),n=r(2,6);q=`(${x}^${m})^${n} = ${x}^?`;A=m*n}
+ else{const m=r(2,4),n=r(2,4),p=r(2,3);q=`(${x}^${m})^${n} · ${x}^${p} = ${x}^?`;A=m*n+p}
+ $("mq").innerHTML=F(q);ans=A;
+ const o=new Set([A]);while(o.size<4){const d=A+r(-6,6);if(d>0)o.add(d)}
+ $("mo").innerHTML="";sh([...o]).forEach(v=>{const b=document.createElement("button");b.textContent=v;
+  b.onclick=()=>{if(v===ans){sc++;$("sc").textContent=sc}else{sc=Math.max(0,sc-1);$("sc").textContent=sc}mq()};$("mo").appendChild(b)})}
+$("mgo").onclick=()=>{sc=0;mt=30;$("sc").textContent=0;$("mt").textContent=30;$("fin").classList.add("hide");$("mgo").classList.add("hide");$("mg").classList.remove("hide");mq();
+ mtick=setInterval(()=>{mt--;$("mt").textContent=mt;if(mt<=0){clearInterval(mtick);$("mg").classList.add("hide");$("fin").classList.remove("hide");$("fin").textContent=`🏆 ${sc} pkt`;$("mgo").textContent="Zagraj jeszcze raz";$("mgo").classList.remove("hide")}},1000)};
+</script></main></body></html>
